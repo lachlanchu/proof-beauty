@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which proof is more beautiful?</title>
+  <meta name="claude:search" content="A study page that shows two proofs of the same theorem side by side, typeset like a LaTeX paper, and asks which is more beautiful. Readers can switch both proofs between full text and a numbered outline of steps, rate how strongly they prefer one, and add a reason. Similar to a pairwise comparison survey or comparative judgement form.">
+  <!-- KaTeX typesets the mathematics; pinned version, checked by hash -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="survey">
+
+  <!-- Screen 1: title, abstract and consent -->
+  <main id="screen-intro" class="screen column">
+    <header class="maketitle">
+      <h1>Which proof is more beautiful?</h1>
+      <p class="byline">A short study of mathematical taste<span id="byline-researcher"></span></p>
+    </header>
+
+    <section class="abstract">
+      <h2>Abstract</h2>
+      <p>You will read <span id="n-pairs">10</span> pairs of short proofs, chosen to suit your background. The two proofs in a pair prove the same theorem, and for each pair you choose the one you find more beautiful, then say how strongly. If you want to say why, there is room to write a sentence.</p>
+      <p>Every proof can be shown in full or reduced to its steps. The switch above the proofs changes both at once, so use whichever view you like. If a proof is outside what you know, say so instead of guessing; that answer is useful too.</p>
+    </section>
+
+    <section class="consent">
+      <p>The study is anonymous and takes about <span id="minutes">15 to 20</span> minutes. It records your choices, any comments you write, how long each pair took, and your answers to two background questions. It does not record your name or email. You can stop at any point by closing the page.<span id="contact-line"></span></p>
+      <label class="check">
+        <input type="checkbox" id="consent-box">
+        <span>I am 18 or older and agree to take part.</span>
+      </label>
+      <button id="start" class="primary" disabled>Begin</button>
+    </section>
+  </main>
+
+  <!-- Screen 2: background -->
+  <main id="screen-background" class="screen column" hidden>
+    <h2 class="section-title">Before you start</h2>
+    <p class="lede">Two questions, so that the proofs suit your background and the results can be compared across levels of experience. Both are optional; if you skip them, you will see proofs that need nothing beyond high school.</p>
+
+    <fieldset>
+      <legend>How far have you gone in mathematics?</legend>
+      <div class="choices" id="level-choices"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Which areas of mathematics do you know well? Choose any, and you will see at least one proof from each.</legend>
+      <div class="choices grid" id="area-choices"></div>
+    </fieldset>
+
+    <button id="to-pairs" class="primary">Show the first pair</button>
+  </main>
+
+  <!-- Screen 3: the comparisons -->
+  <div id="screen-compare" class="screen" hidden>
+    <div class="toolbar">
+      <div class="toolbar-inner">
+        <span id="progress" class="progress" aria-live="polite"></span>
+        <div class="view-switch" role="group" aria-label="How the proofs are shown">
+          <button id="view-full" class="seg" aria-pressed="true">Full proofs</button>
+          <button id="view-steps" class="seg" aria-pressed="false">Steps only</button>
+        </div>
+      </div>
+      <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+    </div>
+
+    <main class="compare">
+      <p id="theorem" class="theorem"></p>
+
+      <div class="spread">
+        <article class="page" id="page-0">
+          <div class="page-body" id="body-0"></div>
+          <button class="choose" id="choose-0" aria-pressed="false">Choose proof A</button>
+        </article>
+        <article class="page" id="page-1">
+          <div class="page-body" id="body-1"></div>
+          <button class="choose" id="choose-1" aria-pressed="false">Choose proof B</button>
+        </article>
+      </div>
+
+      <section class="verdict" id="verdict" hidden>
+        <fieldset class="strength">
+          <legend id="strength-legend">How much more beautiful is it?</legend>
+          <div class="seg-row">
+            <button class="seg" id="strength-slightly" aria-pressed="false">Slightly</button>
+            <button class="seg" id="strength-clearly" aria-pressed="false">Clearly</button>
+          </div>
+        </fieldset>
+
+        <label class="why">
+          <span>What made the difference? <em>Optional.</em></span>
+          <textarea id="reason" rows="3" maxlength="1500"></textarea>
+        </label>
+
+        <label class="check small">
+          <input type="checkbox" id="familiar">
+          <span>I had seen one or both of these proofs before.</span>
+        </label>
+      </section>
+
+      <div class="actions">
+        <button id="cant-follow" class="quiet">I can’t follow one of these proofs</button>
+        <button id="next" class="primary" disabled>Next pair</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Screen 4: thanks -->
+  <main id="screen-done" class="screen column" hidden>
+    <h2 class="section-title">Thank you</h2>
+    <p class="lede" id="done-message">Your answers have been recorded.</p>
+    <p id="agreement"></p>
+    <div id="preview-box" hidden>
+      <p class="note">This page is in preview mode, so nothing was sent anywhere. You can download the answers you just gave and load them on the analysis page.</p>
+      <button id="download" class="primary">Download my answers</button>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+  <script src="config.js"></script>
+  <script src="pairs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

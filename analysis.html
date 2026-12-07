@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fitting the beauty weights</title>
+  <meta name="claude:search" content="An analysis page that fits a weighted scoring rule for mathematical beauty to pairwise survey answers. It loads a CSV of responses, fits feature weights with a Bradley-Terry logistic model anchored to literature values, and shows tables, sliders and diverging bars of the weights. Similar to a regression or model-fitting worksheet.">
+  <meta name="robots" content="noindex">
+  <!-- KaTeX typesets the mathematics; pinned version, checked by hash -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="analysis">
+<main class="column">
+
+  <h1>Fitting the beauty weights</h1>
+  <p>This page scores every proof with the weighted formula below, then adjusts the weights so the formula predicts the choices people made. Everything runs in your browser: a file you load here is never uploaded.</p>
+
+  <h2>The scoring rule</h2>
+  <div class="panel">
+    <div class="formula">
+      \[ \operatorname{score}(P) = \sum_{k} w_k \, x_k(P), \qquad
+         \Pr(\text{a reader prefers } A \text{ to } B) = \frac{1}{1 + e^{-(\operatorname{score}(A) - \operatorname{score}(B))}} \]
+    </div>
+    <p>Each \(x_k(P)\) is a hand-scored feature of proof \(P\), from 0 to 2, set in <code>pairs.js</code>. Each \(w_k\) is a weight. The weights start at values taken from the philosophical literature, and fitting moves them toward whatever best predicts the responses, by maximizing
+      \(\sum_i c_i \log \Pr(\text{choice}_i) - \tfrac{1}{2\sigma^2}\lVert w - w_{\text{lit}} \rVert^2\).
+      The second term is a leash: \(\sigma\) is how far, roughly, you let the data pull a weight from its literature value, and \(c_i\) counts a “slightly” answer as a fraction of a “clearly” one.</p>
+  </div>
+
+  <h2>Responses</h2>
+  <div class="panel">
+    <p>Load the responses you downloaded from the Google Sheet (<em>File, Download, Comma-separated values</em>), or a file saved from the study page in preview mode.</p>
+    <div class="controls">
+      <label>Responses file <input type="file" id="file" accept=".csv,.json,text/csv,application/json"></label>
+      <button id="simulate" class="secondary">Use simulated responses</button>
+    </div>
+    <div class="controls">
+      <label>Background
+        <select id="f-level"><option value="">Everyone</option></select>
+      </label>
+      <label>Pair level
+        <select id="f-tier">
+          <option value="">All levels</option>
+          <option value="1">1: high school</option>
+          <option value="2">2: early undergraduate</option>
+          <option value="3">3: advanced undergraduate</option>
+        </select>
+      </label>
+      <label>View when choosing
+        <select id="f-view">
+          <option value="">Either view</option>
+          <option value="full">Full proofs</option>
+          <option value="steps">Steps only</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="f-familiar"> Leave out pairs the reader already knew</label>
+      <label><input type="checkbox" id="f-repeat"> Include the repeated pair</label>
+    </div>
+    <p class="status" id="load-status">No responses loaded yet. The weights below can still be adjusted by hand.</p>
+  </div>
+
+  <h2>Weights</h2>
+  <div class="panel">
+    <div class="controls">
+      <label>Leash \(\sigma\) <input type="number" id="sigma" value="0.5" min="0.05" max="5" step="0.05"></label>
+      <label>A “slightly” answer counts as <input type="number" id="slight" value="0.5" min="0" max="1" step="0.1"> of a “clearly”</label>
+    </div>
+    <div class="button-row">
+      <button id="fit" class="primary">Fit weights to the responses</button>
+      <button id="use-fit" class="secondary" disabled>Move the sliders to the fitted weights</button>
+      <button id="reset" class="secondary">Reset the sliders to the literature</button>
+      <button id="download" class="secondary">Download weights</button>
+    </div>
+    <p class="status" id="fit-status"></p>
+    <div id="rank-note"></div>
+    <div class="table-wrap">
+      <table id="weights-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="num">Literature</th>
+            <th class="num">Fitted</th>
+            <th class="num" id="hidden-head" hidden>Simulated truth</th>
+            <th>Your weight</th>
+            <th class="bar-cell">Literature and fitted, around zero</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><i style="background:#5a6170;width:2px;height:0.9rem"></i>Literature weight</span>
+      <span><i style="background:#2f5bd3"></i>Fitted weight</span>
+    </div>
+  </div>
+
+  <h2>How well the weights predict</h2>
+  <p>Log-loss is the average surprise at each actual choice: a coin flip scores 0.693, and lower is better. The honest test is the leave-one-pair-out column, which fits the weights without a pair and then predicts that pair, so it measures whether the formula carries over to proofs it has not seen.</p>
+  <div class="metric-grid" id="metrics"></div>
+
+  <h2>Pairs</h2>
+  <div class="panel table-wrap"><table id="pairs-table"></table></div>
+
+  <h2>Proof scores</h2>
+  <p>Each proof’s score under the weights on your sliders. Within a pair, only the difference in scores matters.</p>
+  <div class="panel table-wrap"><table id="scores-table"></table></div>
+
+  <h2>Reasons people gave</h2>
+  <div class="panel table-wrap"><table id="reasons-table"></table></div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+<script src="pairs.js"></script>
+<script src="analysis.js"></script>
+</body>
+</html>
