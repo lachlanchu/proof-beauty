@@ -84,9 +84,8 @@ button:disabled { cursor: not-allowed; }
   font-size: 2.35rem;
   line-height: 1.2;
   color: var(--ink);
-  margin: 0 0 0.9rem;
+  margin: 0;
 }
-.byline { font-family: var(--tex); font-size: 1.15rem; color: var(--ink); margin: 0; }
 
 .abstract { font-family: var(--tex); color: var(--ink); margin: 0 1.75rem 2.75rem; }
 .abstract h2 { font-size: 1rem; font-weight: bold; text-align: center; margin: 0 0 0.6rem; }

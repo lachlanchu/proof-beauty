@@ -273,7 +273,6 @@
 
   $("n-pairs").textContent = PAIRS_PER_SESSION;
   $("minutes").textContent = CONFIG.minutes || `${Math.round(PAIRS_PER_SESSION * 1.5)} to ${PAIRS_PER_SESSION * 2}`;
-  if (CONFIG.researcher) $("byline-researcher").textContent = ", run by " + CONFIG.researcher;
   if (CONFIG.contact) $("contact-line").textContent = " Questions can go to " + CONFIG.contact + ".";
   $("consent-box").addEventListener("change", (e) => { $("start").disabled = !e.target.checked; });
   $("start").addEventListener("click", () => {
