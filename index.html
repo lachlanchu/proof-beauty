@@ -8,7 +8,7 @@
   <!-- KaTeX typesets the mathematics; pinned version, checked by hash -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
   <!-- local files carry ?v=<version> so that browsers fetch fresh copies after each release; change it when pairs.js's version changes -->
-  <link rel="stylesheet" href="style.css?v=pilot-3b">
+  <link rel="stylesheet" href="style.css?v=pilot-3c">
 </head>
 <body class="survey">
 
@@ -25,7 +25,7 @@
     </section>
 
     <section class="consent">
-      <p>The study is anonymous and takes about <span id="minutes">15 to 20</span> minutes. It records your choices, any comments you write, how long each pair took, and your answers to two background questions. It does not record your name or email. If an answer cannot be sent at once, this browser keeps it until it can. You can stop at any point by closing the page.<span id="contact-line"></span></p>
+      <p>The study is anonymous and takes about <span id="minutes">15 to 20</span> minutes. It records your choices, any comments you write, how long each pair took, and your answers to two background questions. It does not record your name or email. If an answer cannot be sent at once, this browser keeps it until it can. You can stop at any point by closing the page.</p>
       <label class="check">
         <input type="checkbox" id="consent-box">
         <span>I am 18 or older and agree to take part.</span>
@@ -118,16 +118,25 @@
       </div>
     </div>
     <p id="agreement"></p>
+    <section id="contact-box" class="contact-box" hidden>
+      <p>If you have thoughts about any of the proofs, about what made one more beautiful than the other, or about the study itself, I would be glad to hear them.</p>
+      <a id="gmail-link" class="primary button-link" target="_blank" rel="noopener">Write to me in Gmail</a>
+      <p class="note">Or write from any email account to <a id="contact-address"></a>.</p>
+    </section>
     <div id="preview-box" hidden>
       <p class="note">This page is in preview mode, so nothing was sent anywhere. You can download the answers you just gave and load them on the analysis page.</p>
       <button id="download" class="primary">Download my answers</button>
     </div>
   </main>
 
+  <footer class="site-footer" id="site-footer" hidden>
+    Questions about the study: <a id="footer-email"></a>
+  </footer>
+
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
-  <script src="config.js?v=pilot-3b"></script>
-  <script src="pairs.js?v=pilot-3b"></script>
-  <script src="app.js?v=pilot-3b"></script>
+  <script src="config.js?v=pilot-3c"></script>
+  <script src="pairs.js?v=pilot-3c"></script>
+  <script src="app.js?v=pilot-3c"></script>
 </body>
 </html>

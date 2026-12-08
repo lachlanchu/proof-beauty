@@ -273,7 +273,18 @@
 
   $("n-pairs").textContent = PAIRS_PER_SESSION;
   $("minutes").textContent = CONFIG.minutes || `${Math.round(PAIRS_PER_SESSION * 1.5)} to ${PAIRS_PER_SESSION * 2}`;
-  if (CONFIG.contact) $("contact-line").textContent = " Questions can go to " + CONFIG.contact + ".";
+  // The contact address, if set, appears in the footer of every screen and on the last screen.
+  if (CONFIG.contact) {
+    const mailto = "mailto:" + CONFIG.contact;
+    for (const id of ["footer-email", "contact-address"]) {
+      $(id).textContent = CONFIG.contact;
+      $(id).href = mailto;
+    }
+    $("gmail-link").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(CONFIG.contact) +
+      "&su=" + encodeURIComponent("About the proof-beauty study");
+    $("site-footer").hidden = false;
+    $("contact-box").hidden = false;
+  }
   $("consent-box").addEventListener("change", (e) => { $("start").disabled = !e.target.checked; });
   $("start").addEventListener("click", () => {
     if (!$("consent-box").checked) return;

@@ -260,6 +260,22 @@ textarea {
 .theorem:focus-visible { outline-offset: 6px; }
 .done-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0 0 2rem; }
 
+/* contact: a footer on every screen, and an invitation on the last one */
+.site-footer {
+  max-width: 37rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 2.5rem;
+  border-top: 1px solid var(--rule);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.site-footer a, .contact-box a:not(.button-link) { color: var(--link); text-underline-offset: 3px; }
+.contact-box { border-top: 1px solid var(--rule); padding-top: 1.5rem; margin-top: 2rem; }
+.contact-box p { margin: 0 0 1.25rem; }
+.contact-box .note { margin: 1rem 0 0; }
+.button-link { display: inline-block; text-decoration: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .progress-bar, .page { transition: none; }
 }

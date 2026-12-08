@@ -12,7 +12,7 @@ A small website for collecting judgments of mathematical beauty. Readers see two
 |---|---|---|
 | `index.html`, `app.js` | The study itself | Rarely |
 | `pairs.js` | The theorems, proofs, step outlines, feature scores, each pair's field and level, and the background levels readers can pick | Yes: this is where new pairs go |
-| `config.js` | Where answers are sent, pairs per reader, your name, a contact line | Rarely |
+| `config.js` | Where answers are sent, pairs per reader, and the contact address shown in the footer and on the last screen | Rarely |
 | `analysis.html`, `analysis.js` | The page that fits the weights to the answers | No |
 | `style.css` | How both pages look | Only if you want to |
 | `apps_script.gs` | A copy of the code that writes answers into the Google Sheet (the live copy lives in the Sheet's Apps Script project) | Only together with the live copy |
@@ -70,7 +70,7 @@ Open `pairs.js` on GitHub and click the pencil icon. Each pair has an id, a fiel
 - Score features **before** looking at any answers, and ideally have a second person score them without seeing yours.
 - `length` is counted, not judged: the number of sentences in the full version (0 for four or fewer, 1 for five to seven, 2 for eight or more).
 - Keep at least one pair for every field at every tier, or a reader who picks that field may not get a pair from it.
-- When you change pairs or scores, change `version` at the top of the file (for example to `"pilot-4"`), and change the `?v=` endings (currently `?v=pilot-3b`) in `index.html` and `analysis.html` to match, so browsers fetch the new files instead of using copies they saved earlier. Every answer records the version it was given under, and the fitting page uses only the current version unless told otherwise.
+- When you change pairs or scores, change `version` at the top of the file (for example to `"pilot-4"`), and change the `?v=` endings (currently `?v=pilot-3c`) in `index.html` and `analysis.html` to match, so browsers fetch the new files instead of using copies they saved earlier. Every answer records the version it was given under, and the fitting page uses only the current version unless told otherwise.
 - Math goes between `\(` and `\)` for inline formulas and between `\[` and `\]` for displayed ones, as in LaTeX. Inside `String.raw` backticks, never type a backtick or a dollar sign followed by `{`.
 
 GitHub Pages republishes the site a minute or so after each commit.
