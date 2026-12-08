@@ -7,7 +7,8 @@
   <meta name="claude:search" content="A study page that shows two proofs of the same theorem side by side, typeset like a LaTeX paper, and asks which is more beautiful. Readers can switch both proofs between full text and a numbered outline of steps, rate how strongly they prefer one, and add a reason. Similar to a pairwise comparison survey or comparative judgement form.">
   <!-- KaTeX typesets the mathematics; pinned version, checked by hash -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
-  <link rel="stylesheet" href="style.css">
+  <!-- local files carry ?v=<version> so that browsers fetch fresh copies after each release; change it when pairs.js's version changes -->
+  <link rel="stylesheet" href="style.css?v=pilot-3">
 </head>
 <body class="survey">
 
@@ -126,8 +127,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
-  <script src="config.js"></script>
-  <script src="pairs.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=pilot-3"></script>
+  <script src="pairs.js?v=pilot-3"></script>
+  <script src="app.js?v=pilot-3"></script>
 </body>
 </html>

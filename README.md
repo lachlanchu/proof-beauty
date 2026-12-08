@@ -70,7 +70,7 @@ Open `pairs.js` on GitHub and click the pencil icon. Each pair has an id, a fiel
 - Score features **before** looking at any answers, and ideally have a second person score them without seeing yours.
 - `length` is counted, not judged: the number of sentences in the full version (0 for four or fewer, 1 for five to seven, 2 for eight or more).
 - Keep at least one pair for every field at every tier, or a reader who picks that field may not get a pair from it.
-- When you change pairs or scores, change `version` at the top of the file (for example to `"pilot-4"`). Every answer records the version it was given under, and the fitting page uses only the current version unless told otherwise.
+- When you change pairs or scores, change `version` at the top of the file (for example to `"pilot-4"`), and change the `?v=pilot-3` endings in `index.html` and `analysis.html` to match, so browsers fetch the new files instead of using copies they saved earlier. Every answer records the version it was given under, and the fitting page uses only the current version unless told otherwise.
 - Math goes between `\(` and `\)` for inline formulas and between `\[` and `\]` for displayed ones, as in LaTeX. Inside `String.raw` backticks, never type a backtick or a dollar sign followed by `{`.
 
 GitHub Pages republishes the site a minute or so after each commit.
