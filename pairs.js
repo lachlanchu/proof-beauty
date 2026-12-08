@@ -19,7 +19,7 @@
 // "length" is counted, not judged: see its rubric.
 
 window.BEAUTY = {
-  version: "pilot-2",
+  version: "pilot-3",
 
   // prior = starting weight, taken from the "Beauty: the scholarly variables" tab
   // (weight share / 20). Negative weights mark features that count against beauty.
@@ -43,6 +43,18 @@ window.BEAUTY = {
     { key: "generality", label: "Generality", prior: 0.21,
       rubric: "0: works only here. 1: adapts to close variants. 2: the same argument proves a broad generalization." }
   ],
+
+  // The background levels a reader can pick, and the hardest tier each is shown.
+  // Both the study (app.js) and the fitting page (analysis.js) read this list.
+  levels: [
+    { key: "school", label: "High school or below", tier: 1 },
+    { key: "ug-early", label: "Early undergraduate (calculus, linear algebra, a first proofs course)", tier: 2 },
+    { key: "ug-advanced", label: "Advanced undergraduate (analysis, abstract algebra, topology)", tier: 3 },
+    { key: "grad", label: "Graduate student", tier: 3 },
+    { key: "phd", label: "PhD or faculty", tier: 3 },
+    { key: "other", label: "Something else", tier: 2 }
+  ],
+  noAnswerTier: 1,   // readers who skip the level question
 
   // The areas a reader can pick. Every pair's field must be one of these keys.
   fields: [
@@ -107,7 +119,7 @@ Hence \(f(x) \ge 0\) for every real \(x\), that is, \(e^x \ge 1 + x\).`,
         {
           id: "gauss-pairing",
           full: String.raw`Write the sum \(S = 1 + 2 + \cdots + n\) twice, once forwards and once backwards:
-\[ \begin{array}{ccccccccc} S &=& 1 &+& 2 &+& \cdots &+& n, \\ S &=& n &+& (n-1) &+& \cdots &+& 1. \end{array} \]
+\[ \begin{alignedat}{4} S &= 1 &&+ 2 &&+ \cdots &&+ n, \\ S &= n &&+ (n-1) &&+ \cdots &&+ 1. \end{alignedat} \]
 Adding the two lines term by term gives \(n\) columns, and each column sums to \(n + 1\).
 
 So \(2S = n(n+1)\), and \(S = \dfrac{n(n+1)}{2}\).`,
@@ -123,7 +135,7 @@ So \(2S = n(n+1)\), and \(S = \dfrac{n(n+1)}{2}\).`,
           full: String.raw`We use induction on \(n\). For \(n = 1\), both sides equal \(1\).
 
 Suppose the formula holds for some \(n \ge 1\). Then
-\[ \begin{aligned} 1 + 2 + \cdots + n + (n+1) &= \frac{n(n+1)}{2} + (n+1) \\ &= \frac{(n+1)(n+2)}{2}, \end{aligned} \]
+\[ \begin{aligned} &1 + 2 + \cdots + n + (n+1) \\ &\quad = \frac{n(n+1)}{2} + (n+1) \\ &\quad = \frac{(n+1)(n+2)}{2}, \end{aligned} \]
 which is the formula for \(n + 1\).
 
 By induction, the formula holds for every positive integer \(n\).`,
@@ -161,7 +173,7 @@ So \(q\) is a prime missing from the list. No finite list contains every prime, 
           full: String.raw`For \(n \ge 0\) let \(F_n = 2^{2^n} + 1\). We first show that \(F_0 F_1 \cdots F_{n-1} = F_n - 2\) for every \(n \ge 1\).
 
 For \(n = 1\), both sides equal \(3\). If the identity holds for \(n\), then
-\[ \begin{aligned} F_0 \cdots F_{n-1} F_n &= (F_n - 2) F_n = \left(2^{2^n} - 1\right)\left(2^{2^n} + 1\right) \\ &= 2^{2^{n+1}} - 1 = F_{n+1} - 2. \end{aligned} \]
+\[ \begin{aligned} F_0 \cdots F_{n-1} F_n &= (F_n - 2) F_n \\ &= \left(2^{2^n} - 1\right)\left(2^{2^n} + 1\right) \\ &= 2^{2^{n+1}} - 1 = F_{n+1} - 2. \end{aligned} \]
 
 Now suppose a prime \(p\) divides both \(F_m\) and \(F_n\) with \(m < n\). Then \(p\) divides \(F_0 \cdots F_{n-1} = F_n - 2\), so \(p\) divides \(2\), and \(p = 2\). But every \(F_n\) is odd, so this is impossible.
 
@@ -187,7 +199,7 @@ So the numbers \(F_n\) are pairwise coprime. Choosing a prime factor of each giv
           full: String.raw`Let \(M = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}\). We claim that for every \(n \ge 1\),
 \[ M^n = \begin{pmatrix} f_{n+1} & f_n \\ f_n & f_{n-1} \end{pmatrix}. \]
 This holds for \(n = 1\), since \(f_2 = f_1 = 1\) and \(f_0 = 0\). If it holds for \(n\), then
-\[ \begin{aligned} M^{n+1} = M^n M &= \begin{pmatrix} f_{n+1} + f_n & f_{n+1} \\ f_n + f_{n-1} & f_n \end{pmatrix} \\ &= \begin{pmatrix} f_{n+2} & f_{n+1} \\ f_{n+1} & f_n \end{pmatrix}. \end{aligned} \]
+\[ \begin{aligned} M^{n+1} &= M^n M \\ &= \begin{pmatrix} f_{n+1} + f_n & f_{n+1} \\ f_n + f_{n-1} & f_n \end{pmatrix} \\ &= \begin{pmatrix} f_{n+2} & f_{n+1} \\ f_{n+1} & f_n \end{pmatrix}. \end{aligned} \]
 
 Now take determinants. Because the determinant is multiplicative, \(\det(M^n) = (\det M)^n = (-1)^n\). The determinant of the right-hand matrix is \(f_{n+1} f_{n-1} - f_n^2\).`,
           steps: [
@@ -202,7 +214,7 @@ Now take determinants. Because the determinant is multiplicative, \(\det(M^n) = 
           full: String.raw`We use induction on \(n\). For \(n = 1\), \(f_2 f_0 - f_1^2 = 0 - 1 = -1\).
 
 Suppose \(f_{n+1} f_{n-1} - f_n^2 = (-1)^n\). Using the recurrence for \(f_{n+2}\) and for one factor of \(f_{n+1}^2\),
-\[ \begin{aligned} f_{n+2} f_n - f_{n+1}^2 &= (f_{n+1} + f_n) f_n - f_{n+1}(f_n + f_{n-1}) \\ &= f_n^2 - f_{n+1} f_{n-1} = (-1)^{n+1}. \end{aligned} \]
+\[ \begin{aligned} &f_{n+2} f_n - f_{n+1}^2 \\ &\quad = (f_{n+1} + f_n) f_n - f_{n+1}(f_n + f_{n-1}) \\ &\quad = f_n^2 - f_{n+1} f_{n-1} = (-1)^{n+1}. \end{aligned} \]
 
 By induction, the identity holds for every \(n \ge 1\).`,
           steps: [
@@ -262,9 +274,9 @@ But \(m\sqrt{2} = 2k - k\sqrt{2}\) is also an integer, so \(m\) is a smaller pos
         {
           id: "consecutive-expand",
           full: String.raw`Expanding the product,
-\[ n(n+1)(n+2)(n+3) = n^4 + 6n^3 + 11n^2 + 6n. \]
+\[ \begin{aligned} &n(n+1)(n+2)(n+3) \\ &\quad = n^4 + 6n^3 + 11n^2 + 6n. \end{aligned} \]
 On the other hand,
-\[ (n^2 + 3n + 1)^2 = n^4 + 6n^3 + 11n^2 + 6n + 1. \]
+\[ \begin{aligned} &(n^2 + 3n + 1)^2 \\ &\quad = n^4 + 6n^3 + 11n^2 + 6n + 1. \end{aligned} \]
 So \(n(n+1)(n+2)(n+3) + 1 = (n^2 + 3n + 1)^2\), which is a perfect square.`,
           steps: [
             String.raw`Expand the product to \(n^4 + 6n^3 + 11n^2 + 6n\).`,
@@ -276,7 +288,7 @@ So \(n(n+1)(n+2)(n+3) + 1 = (n^2 + 3n + 1)^2\), which is a perfect square.`,
         {
           id: "consecutive-pairing",
           full: String.raw`Multiply the outer factors and the inner factors separately: \(n(n+3) = n^2 + 3n\) and \((n+1)(n+2) = n^2 + 3n + 2\). Writing \(m = n^2 + 3n + 1\), these two products are \(m - 1\) and \(m + 1\). So
-\[ n(n+1)(n+2)(n+3) + 1 = (m - 1)(m + 1) + 1 = m^2. \]`,
+\[ \begin{aligned} &n(n+1)(n+2)(n+3) + 1 \\ &\quad = (m - 1)(m + 1) + 1 = m^2. \end{aligned} \]`,
           steps: [
             String.raw`Multiply the outer pair and the inner pair of factors.`,
             String.raw`The two products are \(m - 1\) and \(m + 1\), where \(m = n^2 + 3n + 1\).`,
@@ -295,7 +307,7 @@ So \(n(n+1)(n+2)(n+3) + 1 = (n^2 + 3n + 1)^2\), which is a perfect square.`,
         {
           id: "harmonic-grouping",
           full: String.raw`Group the terms in blocks that end at powers of two:
-\[ 1 + \tfrac12 + \left(\tfrac13 + \tfrac14\right) + \left(\tfrac15 + \cdots + \tfrac18\right) + \left(\tfrac19 + \cdots + \tfrac1{16}\right) + \cdots. \]
+\[ \begin{aligned} &1 + \tfrac12 + \left(\tfrac13 + \tfrac14\right) \\ &\quad + \left(\tfrac15 + \cdots + \tfrac18\right) \\ &\quad + \left(\tfrac19 + \cdots + \tfrac1{16}\right) + \cdots. \end{aligned} \]
 The block from \(\tfrac{1}{2^k + 1}\) to \(\tfrac{1}{2^{k+1}}\) has \(2^k\) terms, each at least \(\tfrac{1}{2^{k+1}}\), so the block adds up to at least \(\tfrac12\). Hence the sum of the first \(2^m\) terms is at least \(1 + \tfrac{m}{2}\), which grows without bound. So the series diverges.`,
           steps: [
             String.raw`Group the terms into blocks ending at powers of two.`,
@@ -307,9 +319,9 @@ The block from \(\tfrac{1}{2^k + 1}\) to \(\tfrac{1}{2^{k+1}}\) has \(2^k\) term
         {
           id: "harmonic-odd-even",
           full: String.raw`Suppose the series converged, with sum \(S\). Then the even-numbered terms would add up to
-\[ \tfrac12 + \tfrac14 + \tfrac16 + \cdots = \tfrac12\left(1 + \tfrac12 + \tfrac13 + \cdots\right) = \tfrac{S}{2}, \]
+\[ \begin{aligned} &\tfrac12 + \tfrac14 + \tfrac16 + \cdots \\ &\quad = \tfrac12\left(1 + \tfrac12 + \tfrac13 + \cdots\right) = \tfrac{S}{2}, \end{aligned} \]
 and so the odd-numbered terms \(1 + \tfrac13 + \tfrac15 + \cdots\) would add up to \(S - \tfrac S2 = \tfrac S2\) as well. But each odd-numbered term is larger than the even-numbered term after it, since \(\tfrac{1}{2k-1} > \tfrac{1}{2k}\). Subtracting the two series term by term gives
-\[ 0 = \tfrac S2 - \tfrac S2 = \left(1 - \tfrac12\right) + \left(\tfrac13 - \tfrac14\right) + \left(\tfrac15 - \tfrac16\right) + \cdots \ge \tfrac12, \]
+\[ \begin{aligned} 0 &= \tfrac S2 - \tfrac S2 \\ &= \left(1 - \tfrac12\right) + \left(\tfrac13 - \tfrac14\right) + \cdots \\ &\ge \tfrac12, \end{aligned} \]
 which is impossible. So the series diverges.`,
           steps: [
             String.raw`If the sum were \(S\), the even-numbered terms would add up to \(\tfrac S2\).`,
@@ -388,7 +400,7 @@ so \(a^2 + 2ab + b^2 = 2ab + c^2\), and \(a^2 + b^2 = c^2\).`,
         {
           id: "power-nonconstructive",
           full: String.raw`Consider the number \(\sqrt2^{\sqrt2}\). Either it is rational or it is irrational. If it is rational, take \(a = b = \sqrt2\). If it is irrational, take \(a = \sqrt2^{\sqrt2}\) and \(b = \sqrt2\); then
-\[ a^b = \left(\sqrt2^{\sqrt2}\right)^{\sqrt2} = \sqrt2^{\sqrt2 \cdot \sqrt2} = \sqrt2^{\,2} = 2. \]
+\[ \begin{aligned} a^b &= \left(\sqrt2^{\sqrt2}\right)^{\sqrt2} = \sqrt2^{\sqrt2 \cdot \sqrt2} \\ &= \sqrt2^{\,2} = 2. \end{aligned} \]
 In either case the required pair exists.`,
           steps: [
             String.raw`Consider \(\sqrt2^{\sqrt2}\).`,
@@ -415,7 +427,7 @@ which is rational. The number \(\sqrt2\) is irrational. And \(b\) is irrational:
       id: "fixed-cards",
       field: "probability",
       tier: 1,
-      theorem: String.raw`Shuffle a deck of \(n\) cards so that all \(n!\) orders are equally likely. The expected number of cards that end up in their original position is \(1\).`,
+      theorem: String.raw`Shuffle a deck of \(n \ge 1\) cards so that all \(n!\) orders are equally likely. The expected number of cards that end up in their original position is \(1\).`,
       proofs: [
         {
           id: "cards-indicators",
@@ -443,7 +455,7 @@ which is rational. The number \(\sqrt2\) is irrational. And \(b\) is irrational:
       id: "knockout",
       field: "applied",
       tier: 1,
-      theorem: String.raw`A knockout tournament is played in rounds: in each round the remaining players are paired off, one player sits out if their number is odd, and the loser of each game is eliminated. With \(n\) players, the tournament ends after exactly \(n - 1\) games.`,
+      theorem: String.raw`A knockout tournament is played in rounds: in each round the remaining players are paired off, one player sits out if their number is odd, and the loser of each game is eliminated. With \(n \ge 1\) players, the tournament ends after exactly \(n - 1\) games.`,
       proofs: [
         {
           id: "knockout-rounds",
@@ -551,7 +563,7 @@ so \(G\) lies on the segment from \(A\) to \(M\), two-thirds of the way along it
             String.raw`\(G\) lies two-thirds of the way from \(A\) to the midpoint of \(BC\).`,
             String.raw`The formula is symmetric in the vertices, so \(G\) is on every median.`
           ],
-          features: { depth: 1, unity: 1, explanation: 1, unmotivated: 1, surprise: 1, symmetry: 1, bruteforce: 1, length: 0, generality: 1 }
+          features: { depth: 1, unity: 1, explanation: 1, unmotivated: 1, surprise: 1, symmetry: 2, bruteforce: 1, length: 0, generality: 1 }
         },
         {
           id: "medians-affine",
@@ -602,7 +614,7 @@ so \(G\) lies on the segment from \(A\) to \(M\), two-thirds of the way along it
         {
           id: "markov-sum",
           full: String.raw`Let \(x_1, \ldots, x_m\) be the values of \(X\), with probabilities \(p_1, \ldots, p_m\). Then
-\[ E[X] = \sum_{i} x_i p_i \;\ge \sum_{i \,:\, x_i \ge a} x_i p_i \;\ge \sum_{i \,:\, x_i \ge a} a\, p_i = a \Pr(X \ge a). \]
+\[ \begin{aligned} E[X] &= \sum_{i} x_i p_i \\ &\ge \sum_{i \,:\, x_i \ge a} x_i p_i \\ &\ge \sum_{i \,:\, x_i \ge a} a\, p_i = a \Pr(X \ge a). \end{aligned} \]
 The first inequality drops terms, which are nonnegative because each \(x_i \ge 0\), and the second uses \(x_i \ge a\) in the terms that remain. Dividing by \(a\) gives the result.`,
           steps: [
             String.raw`Write \(E[X]\) as a sum over the values of \(X\).`,
@@ -644,9 +656,9 @@ Dividing by \(a\) gives the result.`,
         {
           id: "reflection-calculus",
           full: String.raw`Put \(\ell\) on the \(x\)-axis, with \(A = (0, a)\) and \(B = (d, b)\), where \(a, b > 0\), and let \(P = (x, 0)\). The length of the path is
-\[ f(x) = \sqrt{x^2 + a^2} + \sqrt{(d - x)^2 + b^2}, \]
+\[ \begin{aligned} f(x) &= \sqrt{x^2 + a^2} \\ &\quad + \sqrt{(d - x)^2 + b^2}, \end{aligned} \]
 with derivatives
-\[ \begin{aligned} f'(x) &= \frac{x}{\sqrt{x^2 + a^2}} - \frac{d - x}{\sqrt{(d - x)^2 + b^2}}, \\ f''(x) &= \frac{a^2}{(x^2 + a^2)^{3/2}} + \frac{b^2}{\left((d - x)^2 + b^2\right)^{3/2}}. \end{aligned} \]
+\[ \begin{aligned} f'(x) &= \frac{x}{\sqrt{x^2 + a^2}} \\ &\quad - \frac{d - x}{\sqrt{(d - x)^2 + b^2}}, \\ f''(x) &= \frac{a^2}{(x^2 + a^2)^{3/2}} \\ &\quad + \frac{b^2}{\left((d - x)^2 + b^2\right)^{3/2}}. \end{aligned} \]
 Since \(f'' > 0\), \(f'\) is strictly increasing, and it tends to \(-2\) as \(x \to -\infty\) and to \(2\) as \(x \to \infty\), so it has exactly one zero \(x_0\), where \(f\) has its unique minimum. At \(x_0\),
 \[ \frac{x_0}{|PA|} = \frac{d - x_0}{|PB|}. \]
 The left side is the cosine of the angle between \(PA\) and the negative \(x\)-direction, and the right side is the cosine of the angle between \(PB\) and the positive \(x\)-direction, so the two angles are equal.`,
@@ -737,7 +749,7 @@ The left side is the cosine of the angle between \(PA\) and the negative \(x\)-d
         {
           id: "wilson-polynomial",
           full: String.raw`Work in the field \(\mathbb{F}_p\) of integers modulo \(p\). By Fermat's little theorem, each of \(1, 2, \ldots, p - 1\) is a root of \(x^{p-1} - 1\). A monic polynomial of degree \(p - 1\) over a field with \(p - 1\) distinct roots is the product of the corresponding linear factors, so
-\[ x^{p-1} - 1 = (x - 1)(x - 2) \cdots \bigl(x - (p - 1)\bigr). \]
+\[ \begin{aligned} &x^{p-1} - 1 \\ &\quad = (x - 1)(x - 2) \cdots \bigl(x - (p - 1)\bigr). \end{aligned} \]
 Comparing constant terms gives \(-1 = (-1)^{p-1} (p-1)!\). For odd \(p\), \((-1)^{p-1} = 1\), so \((p-1)! \equiv -1\); for \(p = 2\), \(1! = 1 \equiv -1 \pmod 2\).`,
           steps: [
             String.raw`By Fermat's little theorem, every nonzero residue is a root of \(x^{p-1} - 1\).`,
@@ -841,7 +853,7 @@ Comparing constant terms gives \(-1 = (-1)^{p-1} (p-1)!\). For odd \(p\), \((-1)
         {
           id: "poisson-convolution",
           full: String.raw`For each integer \(n \ge 0\), independence gives
-\[ \begin{aligned} \Pr(X + Y = n) &= \sum_{k=0}^{n} \Pr(X = k)\Pr(Y = n - k) \\ &= \sum_{k=0}^{n} \frac{e^{-\lambda}\lambda^k}{k!} \cdot \frac{e^{-\mu}\mu^{n-k}}{(n-k)!}. \end{aligned} \]
+\[ \begin{aligned} &\Pr(X + Y = n) \\ &\quad = \sum_{k=0}^{n} \Pr(X = k)\Pr(Y = n - k) \\ &\quad = \sum_{k=0}^{n} \frac{e^{-\lambda}\lambda^k}{k!} \cdot \frac{e^{-\mu}\mu^{n-k}}{(n-k)!}. \end{aligned} \]
 Multiplying and dividing by \(n!\), this is
 \[ \frac{e^{-(\lambda + \mu)}}{n!} \sum_{k=0}^{n} \binom{n}{k} \lambda^k \mu^{n-k}, \]
 which by the binomial theorem equals
@@ -857,9 +869,9 @@ the Poisson probability of \(n\) with mean \(\lambda + \mu\).`,
         {
           id: "poisson-generating",
           full: String.raw`The generating function of a Poisson variable with mean \(\lambda\) is
-\[ E\bigl[s^X\bigr] = \sum_{k \ge 0} \frac{e^{-\lambda}\lambda^k}{k!}\, s^k = e^{\lambda(s - 1)}. \]
+\[ \begin{aligned} E\bigl[s^X\bigr] &= \sum_{k \ge 0} \frac{e^{-\lambda}\lambda^k}{k!}\, s^k \\ &= e^{\lambda(s - 1)}. \end{aligned} \]
 Because \(X\) and \(Y\) are independent, so are \(s^X\) and \(s^Y\), and
-\[ E\bigl[s^{X + Y}\bigr] = E\bigl[s^X\bigr]\, E\bigl[s^Y\bigr] = e^{\lambda(s - 1)}\, e^{\mu(s - 1)} = e^{(\lambda + \mu)(s - 1)}. \]
+\[ \begin{aligned} E\bigl[s^{X + Y}\bigr] &= E\bigl[s^X\bigr]\, E\bigl[s^Y\bigr] \\ &= e^{\lambda(s - 1)}\, e^{\mu(s - 1)} \\ &= e^{(\lambda + \mu)(s - 1)}. \end{aligned} \]
 This is the generating function of a Poisson variable with mean \(\lambda + \mu\), and a power series determines its coefficients, so \(X + Y\) has that distribution.`,
           steps: [
             String.raw`The Poisson generating function is \(e^{\lambda(s - 1)}\).`,
@@ -879,7 +891,7 @@ This is the generating function of a Poisson variable with mean \(\lambda + \mu\
         {
           id: "lsq-calculus",
           full: String.raw`Minimizing \(\lVert Ax - b \rVert\) is the same as minimizing
-\[ f(x) = \lVert Ax - b \rVert^2 = x^{\mathsf T} A^{\mathsf T} A x - 2\, b^{\mathsf T} A x + b^{\mathsf T} b. \]
+\[ \begin{aligned} f(x) &= \lVert Ax - b \rVert^2 \\ &= x^{\mathsf T} A^{\mathsf T} A x - 2\, b^{\mathsf T} A x + b^{\mathsf T} b. \end{aligned} \]
 Its gradient is \(\nabla f(x) = 2A^{\mathsf T} A x - 2A^{\mathsf T} b\), and its Hessian is \(2A^{\mathsf T} A\), which is positive semidefinite because \(y^{\mathsf T} A^{\mathsf T} A y = \lVert Ay \rVert^2 \ge 0\). So \(f\) is convex, and a differentiable convex function attains its minimum exactly at the points where its gradient vanishes, that is, where \(A^{\mathsf T} A \hat x = A^{\mathsf T} b\).`,
           steps: [
             String.raw`Expand \(\lVert Ax - b \rVert^2\) as a quadratic in \(x\).`,
@@ -891,7 +903,7 @@ Its gradient is \(\nabla f(x) = 2A^{\mathsf T} A x - 2A^{\mathsf T} b\), and its
         {
           id: "lsq-orthogonality",
           full: String.raw`Write \(r = A\hat x - b\). For any \(x\), \(Ax - b = A(x - \hat x) + r\), so
-\[ \lVert Ax - b \rVert^2 = \lVert A(x - \hat x) \rVert^2 + 2\,\bigl(A(x - \hat x)\bigr) \cdot r + \lVert r \rVert^2. \]
+\[ \begin{aligned} \lVert Ax - b \rVert^2 &= \lVert A(x - \hat x) \rVert^2 \\ &\quad + 2\,\bigl(A(x - \hat x)\bigr) \cdot r \\ &\quad + \lVert r \rVert^2. \end{aligned} \]
 If \(A^{\mathsf T} r = 0\), then \((Ay) \cdot r = y \cdot A^{\mathsf T} r = 0\) for every \(y\), the middle term vanishes, and \(\lVert Ax - b \rVert^2 \ge \lVert r \rVert^2\); so \(\hat x\) is a minimizer. Conversely, if \(\hat x\) is a minimizer, take \(x = \hat x + t y\): the quantity \(t^2 \lVert Ay \rVert^2 + 2t\,(Ay) \cdot r\) must be nonnegative for every real \(t\), which forces \((Ay) \cdot r = 0\), so \(y \cdot A^{\mathsf T} r = 0\) for every \(y\), and \(A^{\mathsf T} r = 0\). Since \(A^{\mathsf T} r = A^{\mathsf T} A \hat x - A^{\mathsf T} b\), this proves the claim.`,
           steps: [
             String.raw`Split \(Ax - b\) into \(A(x - \hat x)\) plus the residual \(r = A\hat x - b\).`,

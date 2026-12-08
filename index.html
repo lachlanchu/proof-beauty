@@ -25,7 +25,7 @@
     </section>
 
     <section class="consent">
-      <p>The study is anonymous and takes about <span id="minutes">15 to 20</span> minutes. It records your choices, any comments you write, how long each pair took, and your answers to two background questions. It does not record your name or email. You can stop at any point by closing the page.<span id="contact-line"></span></p>
+      <p>The study is anonymous and takes about <span id="minutes">15 to 20</span> minutes. It records your choices, any comments you write, how long each pair took, and your answers to two background questions. It does not record your name or email. If an answer cannot be sent at once, this browser keeps it until it can. You can stop at any point by closing the page.<span id="contact-line"></span></p>
       <label class="check">
         <input type="checkbox" id="consent-box">
         <span>I am 18 or older and agree to take part.</span>
@@ -66,7 +66,7 @@
     </div>
 
     <main class="compare">
-      <p id="theorem" class="theorem"></p>
+      <p id="theorem" class="theorem" tabindex="-1"></p>
 
       <div class="spread">
         <article class="page" id="page-0">
@@ -109,7 +109,14 @@
   <!-- Screen 4: thanks -->
   <main id="screen-done" class="screen column" hidden>
     <h2 class="section-title">Thank you</h2>
-    <p class="lede" id="done-message">Your answers have been recorded.</p>
+    <p class="lede" id="done-message" aria-live="polite">Sending your answers…</p>
+    <div id="retry-box" hidden>
+      <p class="note" id="retry-help"></p>
+      <div class="done-actions">
+        <button id="retry" class="primary">Try sending again</button>
+        <button id="download-unsent" class="quiet">Download them</button>
+      </div>
+    </div>
     <p id="agreement"></p>
     <div id="preview-box" hidden>
       <p class="note">This page is in preview mode, so nothing was sent anywhere. You can download the answers you just gave and load them on the analysis page.</p>

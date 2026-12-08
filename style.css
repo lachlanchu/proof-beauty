@@ -246,6 +246,21 @@ textarea {
   .theorem, .verdict { padding: 0; }
 }
 
+/* very narrow phones: give the proofs every pixel */
+@media (max-width: 420px) {
+  .compare { padding: 1.25rem 0.6rem 3rem; }
+  .page { padding: 1.25rem 1rem 1.1rem; }
+  .theorem { font-size: 1.12rem; }
+}
+
+/* a formula that still does not fit scrolls sideways; the shadow shows there is more */
+.page-body .katex-display.scrolls {
+  background: linear-gradient(to left, rgba(30, 35, 45, 0.12), rgba(30, 35, 45, 0) 14px) right / 14px 100% no-repeat;
+  padding-bottom: 0.35em;
+}
+.theorem:focus-visible { outline-offset: 6px; }
+.done-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0 0 2rem; }
+
 @media (prefers-reduced-motion: reduce) {
   .progress-bar, .page { transition: none; }
 }

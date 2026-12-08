@@ -15,22 +15,22 @@
   const K = F.length;
   const $ = (id) => document.getElementById(id);
 
-  const LEVEL_LABELS = {
-    school: "High school or below", "ug-early": "Early undergraduate", "ug-advanced": "Advanced undergraduate",
-    grad: "Graduate student", phd: "PhD or faculty", other: "Something else", "": "Did not say"
-  };
-  // The hardest tier of pairs each background is shown (must match app.js).
-  const LEVEL_TIER = { school: 1, "ug-early": 2, "ug-advanced": 3, grad: 3, phd: 3, other: 2, "": 1 };
+  // Background levels, their labels, and the hardest tier each is shown, all from pairs.js.
+  const LEVEL_LABEL = new Map((D.levels || []).map((l) => [l.key, l.label.replace(/\s*\(.*\)$/, "")]));
+  LEVEL_LABEL.set("", "Did not say");
+  const LEVEL_TIER = new Map((D.levels || []).map((l) => [l.key, l.tier]));
+  LEVEL_TIER.set("", D.noAnswerTier || 1);
+  const ALL = "__all__";
 
-  // proof id -> its feature vector, pair and position in the pair
-  const PROOFS = {};
-  for (const pair of D.pairs) pair.proofs.forEach((q, i) => {
-    PROOFS[q.id] = { id: q.id, pair: pair.id, index: i, x: F.map((f) => Number(q.features[f.key] || 0)) };
-  });
-
-  const PAIR_INFO = {};
-  for (const pair of D.pairs) PAIR_INFO[pair.id] = { field: pair.field, tier: pair.tier };
-  const FIELD_LABEL = Object.fromEntries((D.fields || []).map((f) => [f.key, f.label]));
+  // Lookups by id. Maps, not plain objects, so that an id such as "constructor"
+  // in a damaged file cannot match something built into JavaScript.
+  const PROOFS = new Map();     // proof id -> { pair, x (feature vector) }
+  const PAIR_INFO = new Map();  // pair id -> { field, tier }
+  for (const pair of D.pairs) {
+    PAIR_INFO.set(pair.id, { field: pair.field, tier: pair.tier });
+    for (const q of pair.proofs) PROOFS.set(q.id, { id: q.id, pair: pair.id, x: F.map((f) => Number(q.features[f.key] || 0)) });
+  }
+  const FIELD_LABEL = new Map((D.fields || []).map((f) => [f.key, f.label]));
 
   const prior = F.map((f) => f.prior);
   let current = prior.slice();
@@ -168,10 +168,11 @@
     const s = String(v == null ? "" : v).trim().toLowerCase();
     return s === "true" || s === "1" || s === "yes";
   }
-  function normalize(r) {
+  function normalize(r, i) {
+    if (r === null || typeof r !== "object" || Array.isArray(r)) throw new Error(`entry ${i + 1} is not an answer`);
     const str = (v) => (v == null ? "" : String(v)).trim();
     return {
-      session: str(r.session), version: str(r.version), pair: str(r.pair),
+      session: str(r.session), version: str(r.version), trial: str(r.trial), pair: str(r.pair),
       field: str(r.field), tier: str(r.tier), matched: toBool(r.matched),
       proofA: str(r.proofA), proofB: str(r.proofB), chosen: str(r.chosen),
       strength: str(r.strength).toLowerCase(), cantFollow: toBool(r.cantFollow),
@@ -179,6 +180,8 @@
       level: str(r.level), reason: str(r.reason)
     };
   }
+
+  const REQUIRED_COLUMNS = ["session", "trial", "pair", "proofA", "proofB", "chosen", "strength", "cantFollow"];
 
   // A small CSV reader that handles quoted fields, commas and line breaks inside quotes.
   function parseCsv(text) {
@@ -197,23 +200,29 @@
         row.push(field); rows.push(row); row = []; field = "";
       } else field += ch;
     }
+    if (quoted) throw new Error("a quoted field is never closed, so the file looks cut off or damaged");
     if (field !== "" || row.length) { row.push(field); rows.push(row); }
-    const header = (rows.shift() || []).map((h) => h.trim());
+    const header = (rows.shift() || []).map((h) => h.replace(/^\uFEFF/, "").trim());
+    const missing = REQUIRED_COLUMNS.filter((c) => !header.includes(c));
+    if (missing.length) throw new Error(`the header row has no column called ${missing.join(", ")}`);
     return rows
       .filter((r) => r.some((c) => c.trim() !== ""))
       .map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] == null ? "" : r[i]])));
   }
 
+  // Reads a file. Nothing already loaded is replaced unless the whole file reads cleanly.
   function loadText(name, text) {
     let records;
     try {
-      const t = text.trim();
-      records = t.startsWith("[") || t.startsWith("{") ? [].concat(JSON.parse(t)) : parseCsv(text);
+      const t = String(text).replace(/^\uFEFF/, "").trim();
+      const parsed = t.startsWith("[") || t.startsWith("{") ? [].concat(JSON.parse(t)) : parseCsv(t);
+      if (!parsed.length) throw new Error("it contains no answers");
+      records = parsed.map(normalize);
     } catch (e) {
-      $("load-status").textContent = `Could not read ${name}: ${e.message}`;
+      $("load-status").textContent = `Could not read ${name}: ${e.message}. Nothing was changed.`;
       return;
     }
-    raw = records.map(normalize);
+    raw = records;
     hidden = null;
     sourceName = name;
     afterLoad();
@@ -222,7 +231,7 @@
   $("file").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    file.text().then((t) => loadText(file.name, t));
+    file.text().then((t) => loadText(file.name, t), (err) => { $("load-status").textContent = `Could not open ${file.name}: ${err.message}`; });
   });
 
   // Simulated readers whose taste is the literature prior plus random noise.
@@ -235,11 +244,11 @@
   $("simulate").addEventListener("click", () => {
     hidden = prior.map((p) => p + 0.4 * gaussian());
     const records = [];
-    const levels = Object.keys(LEVEL_TIER);
+    const levels = [...LEVEL_TIER.keys()];
     for (let s = 0; s < 300; s++) {
       const session = "sim-" + s;
       const level = levels[Math.floor(Math.random() * levels.length)];
-      const eligible = D.pairs.filter((p) => p.tier <= LEVEL_TIER[level]);
+      const eligible = D.pairs.filter((p) => p.tier <= LEVEL_TIER.get(level));
       for (let i = eligible.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
@@ -248,11 +257,12 @@
       const repeatFirst = order.find((p) => p.id === D.repeatPair);
       for (const [pair, repeat] of order.map((p) => [p, false]).concat(repeatFirst ? [[repeatFirst, true]] : [])) {
         const [a, b] = Math.random() < 0.5 ? pair.proofs : [pair.proofs[1], pair.proofs[0]];
-        const z = dot(hidden, sub(PROOFS[a.id].x, PROOFS[b.id].x));
+        const z = dot(hidden, sub(PROOFS.get(a.id).x, PROOFS.get(b.id).x));
         const cant = Math.random() < 0.04;
         const winner = Math.random() < sigmoid(z) ? a : b;
         records.push({
-          session, version: D.version, pair: pair.id, field: pair.field, tier: pair.tier, matched: false,
+          session, version: D.version, trial: records.filter((x) => x.session === session).length + 1,
+          pair: pair.id, field: pair.field, tier: pair.tier, matched: false,
           proofA: a.id, proofB: b.id,
           chosen: cant ? "" : winner.id,
           strength: cant ? "" : Math.abs(z) > 0.8 && Math.random() < 0.7 ? "clearly" : "slightly",
@@ -268,9 +278,11 @@
 
   function afterLoad() {
     const levels = [...new Set(raw.map((r) => r.level))].sort();
-    const sel = $("f-level");
-    sel.innerHTML = '<option value="">Everyone</option>' +
-      levels.map((l) => `<option value="${esc(l)}">${esc(LEVEL_LABELS[l] || l)}</option>`).join("");
+    $("f-level").innerHTML = `<option value="${ALL}">Everyone</option>` +
+      levels.map((l) => `<option value="${esc(l)}">${esc(LEVEL_LABEL.get(l) || l)}</option>`).join("");
+    const versions = [...new Set(raw.map((r) => r.version))].sort();
+    $("f-version").innerHTML = `<option value="${esc(D.version)}">This bank only (${esc(D.version)})</option>` +
+      (versions.some((v) => v !== D.version) ? `<option value="${ALL}">All versions, scored with this bank</option>` : "");
     fitted = null;
     $("use-fit").disabled = true;
     $("fit-status").textContent = "";
@@ -279,30 +291,56 @@
 
   // ---------- filtering into observations ----------
 
+  // Answers that pass the version filter, with repeats of the same (session, trial)
+  // removed, then the other filters. Returns the rows and how many each step removed.
   function filtered() {
-    const level = $("f-level").value;
+    const version = $("f-version").value || D.version;
+    const level = $("f-level").value;   // "" is a real choice: readers who did not say
     const view = $("f-view").value;
     const tier = $("f-tier").value;
-    return raw.filter((r) =>
-      (!level || r.level === level) &&
-      (!tier || String((PAIR_INFO[r.pair] || {}).tier) === tier) &&
-      (!view || r.view === view) &&
-      (!$("f-familiar").checked || !r.familiar) &&
-      ($("f-repeat").checked || !r.repeat));
+    const counts = { noVersion: 0, otherVersion: 0, duplicate: 0, filters: 0 };
+    const seen = new Set();
+    const rows = [];
+    for (const r of raw) {
+      if (version !== ALL && r.version !== version) { counts[r.version ? "otherVersion" : "noVersion"]++; continue; }
+      if (r.trial) {   // the same (session, trial) twice means a resent answer: keep the first
+        const key = r.session + "|" + r.trial;
+        if (seen.has(key)) { counts.duplicate++; continue; }
+        seen.add(key);
+      }
+      const info = PAIR_INFO.get(r.pair);
+      const keep = (level === ALL || r.level === level) &&
+        (!tier || (info && String(info.tier) === tier)) &&
+        (!view || r.view === view) &&
+        (!$("f-familiar").checked || !r.familiar) &&
+        ($("f-repeat").checked || !r.repeat);
+      if (keep) rows.push(r); else counts.filters++;
+    }
+    return { rows, counts };
+  }
+
+  // A judgment is used only if it is internally consistent: two different proofs,
+  // both from the pair the answer names, one of them chosen, and a valid strength.
+  function isJudgment(r) {
+    const A = PROOFS.get(r.proofA), B = PROOFS.get(r.proofB);
+    return !!A && !!B && r.proofA !== r.proofB && A.pair === r.pair && B.pair === r.pair &&
+      (r.chosen === r.proofA || r.chosen === r.proofB) &&
+      (r.strength === "slightly" || r.strength === "clearly");
   }
 
   function observations() {
     const slight = Math.min(1, Math.max(0, Number($("slight").value) || 0));
     const obs = [];
-    const skipped = { cantFollow: 0, unknown: 0 };
-    for (const r of filtered()) {
+    const { rows, counts } = filtered();
+    const skipped = { cantFollow: 0, invalid: 0 };
+    for (const r of rows) {
       if (r.cantFollow) { skipped.cantFollow++; continue; }
-      const A = PROOFS[r.proofA], B = PROOFS[r.proofB];
-      if (!A || !B || A.pair !== B.pair || (r.chosen !== r.proofA && r.chosen !== r.proofB)) { skipped.unknown++; continue; }
+      if (!isJudgment(r)) { skipped.invalid++; continue; }
+      const A = PROOFS.get(r.proofA), B = PROOFS.get(r.proofB);
       const [win, lose] = r.chosen === r.proofA ? [A, B] : [B, A];
       obs.push({ d: sub(win.x, lose.x), c: r.strength === "slightly" ? slight : 1, pair: A.pair, winner: win.id });
     }
-    return { obs, skipped };
+    return { obs, skipped, counts };
   }
 
   // ---------- drawing ----------
@@ -311,6 +349,21 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : "–");
+
+  // Range shown by the sliders and bars: at least +-1.5, wide enough for every weight on screen.
+  function weightLimit() {
+    const vals = prior.concat(current, fitted ? fitted.w : [], hidden || []).map(Math.abs).filter(Number.isFinite);
+    return Math.max(1.5, Math.ceil((Math.max(...vals) * 1.1) / 0.5) * 0.5);
+  }
+  function syncSliders() {
+    const lim = weightLimit();
+    F.forEach((f, k) => {
+      const s = $("w-" + k);
+      s.min = String(-lim); s.max = String(lim);
+      s.value = String(current[k]);
+      $("wv-" + k).textContent = fmt(current[k]);
+    });
+  }
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + "%" : "–");
 
   function buildWeightRows() {
@@ -336,7 +389,7 @@
 
   // Diverging bars from a zero line: literature as a tick, fitted as a bar.
   function drawBars() {
-    const max = 1.5;
+    const max = weightLimit();
     const pos = (v) => 50 + (Math.max(-max, Math.min(max, v)) / max) * 50;
     F.forEach((f, k) => {
       const bar = $("bar-" + k);
@@ -393,9 +446,9 @@
       const mine = obs.filter((o) => o.pair === pair.id);
       const n = mine.length;
       const k0 = mine.filter((o) => o.winner === p0.id).length;
-      const d = sub(PROOFS[p0.id].x, PROOFS[p1.id].x);
+      const d = sub(PROOFS.get(p0.id).x, PROOFS.get(p1.id).x);
       const pr = (w) => pct(sigmoid(dot(w, d)));
-      return `<tr><td>${esc(pair.id)}</td><td>${esc(FIELD_LABEL[pair.field] || pair.field)}</td><td class="num">${esc(pair.tier)}</td><td>${esc(p0.id)} <span class="note">vs</span> ${esc(p1.id)}</td>
+      return `<tr><td>${esc(pair.id)}</td><td>${esc(FIELD_LABEL.get(pair.field) || pair.field)}</td><td class="num">${esc(pair.tier)}</td><td>${esc(p0.id)} <span class="note">vs</span> ${esc(p1.id)}</td>
         <td class="num">${n}</td><td class="num">${n ? pct(k0 / n) : "–"}</td>
         <td class="num">${pr(prior)}</td><td class="num">${fitted ? pr(fitted.w) : "–"}</td><td class="num">${pr(current)}</td></tr>`;
     });
@@ -408,14 +461,14 @@
     const head = F.map((f) => `<th class="num" title="${esc(f.rubric)}">${esc(f.label)}</th>`).join("");
     const rows = [];
     for (const pair of D.pairs) for (const q of pair.proofs) {
-      const x = PROOFS[q.id].x;
+      const x = PROOFS.get(q.id).x;
       rows.push(`<tr><td>${esc(q.id)}</td>${x.map((v) => `<td class="num">${v}</td>`).join("")}<td class="num"><b>${fmt(dot(current, x))}</b></td></tr>`);
     }
     $("scores-table").innerHTML = `<thead><tr><th>Proof</th>${head}<th class="num">Score</th></tr></thead><tbody>${rows.join("")}</tbody>`;
   }
 
   function drawReasons() {
-    const rs = filtered().filter((r) => r.reason);
+    const rs = filtered().rows.filter((r) => r.reason);
     if (!rs.length) {
       $("reasons-table").innerHTML = `<tbody><tr><td class="note">No written reasons in the responses loaded.</td></tr></tbody>`;
       return;
@@ -426,10 +479,15 @@
   }
 
   function drawRankNote(obs) {
-    const seen = [...new Set(obs.map((o) => o.pair))];
-    const rows = D.pairs.filter((p) => seen.includes(p.id)).map((p) => sub(PROOFS[p.proofs[0].id].x, PROOFS[p.proofs[1].id].x));
+    const informative = obs.filter((o) => o.c > 0);
+    const seen = [...new Set(informative.map((o) => o.pair))];
+    const rows = D.pairs.filter((p) => seen.includes(p.id)).map((p) => sub(PROOFS.get(p.proofs[0].id).x, PROOFS.get(p.proofs[1].id).x));
     const r = rank(rows);
     if (!obs.length) { $("rank-note").innerHTML = ""; return; }
+    if (!informative.length) {
+      $("rank-note").innerHTML = `<p class="warning">None of these judgments carries any weight in the fit (every one is a “slightly” answer, and those count for nothing at the current setting), so fitting leaves the weights at their literature values.</p>`;
+      return;
+    }
     $("rank-note").innerHTML = r < K
       ? `<p class="warning">The responses cover ${seen.length} pair${seen.length === 1 ? "" : "s"}, so they can only inform ${r} of the ${K} independent directions in which the weights could move. In the remaining directions the fitted weights stay exactly where the literature put them, and the ± figures there just repeat the leash \\(\\sigma\\). To learn all ${K} weights you need pairs whose feature differences vary independently of one another.</p>`
       : `<p class="status">The pairs in these responses vary in all ${K} directions, so every weight is informed by the data.</p>`;
@@ -437,15 +495,25 @@
   }
 
   function refresh() {
-    const { obs, skipped } = observations();
+    const { obs, skipped, counts } = observations();
     if (raw.length) {
       const sessions = new Set(raw.map((r) => r.session)).size;
+      const weighted = obs.filter((o) => o.c > 0).length;
+      const left = [
+        [skipped.cantFollow, "marked “can’t follow”"],
+        [skipped.invalid, "that are inconsistent or name proofs not in pairs.js"],
+        [counts.duplicate, "repeating an answer already loaded"],
+        [counts.otherVersion, "from another version of the proof bank"],
+        [counts.noVersion, "that do not say which version of the proof bank they used"],
+        [counts.filters, "removed by the filters"]
+      ].filter(([n]) => n > 0).map(([n, what]) => `${n} ${what}`);
       $("load-status").textContent =
         `Loaded ${raw.length} answers from ${sessions} reader${sessions === 1 ? "" : "s"} (${sourceName}). ` +
-        `Using ${obs.length}; left out ${skipped.cantFollow} marked “can’t follow”` +
-        (skipped.unknown ? ` and ${skipped.unknown} that name proofs not in pairs.js` : "") +
-        `, plus any removed by the filters.`;
+        `Using ${obs.length} judgment${obs.length === 1 ? "" : "s"}` +
+        (weighted !== obs.length ? `, of which ${weighted} carry weight in the fit` : "") + ". " +
+        (left.length ? `Left out: ${left.join("; ")}.` : "");
     }
+    syncSliders();
     drawBars();
     drawRankNote(obs);
     drawMetrics(obs);
@@ -470,13 +538,11 @@
   $("use-fit").addEventListener("click", () => {
     if (!fitted) return;
     current = fitted.w.slice();
-    F.forEach((f, k) => { $("w-" + k).value = current[k]; $("wv-" + k).textContent = fmt(current[k]); });
     refresh();
   });
 
   $("reset").addEventListener("click", () => {
     current = prior.slice();
-    F.forEach((f, k) => { $("w-" + k).value = current[k]; $("wv-" + k).textContent = fmt(current[k]); });
     refresh();
   });
 
@@ -500,13 +566,14 @@
     document.body.appendChild(a); a.click(); a.remove();
   });
 
-  for (const id of ["f-level", "f-view", "f-tier", "f-familiar", "f-repeat", "slight", "sigma"]) {
+  for (const id of ["f-version", "f-level", "f-view", "f-tier", "f-familiar", "f-repeat", "slight", "sigma"]) {
     $(id).addEventListener("change", () => { fitted = null; $("use-fit").disabled = true; $("fit-status").textContent = "The settings changed; fit again to update the fitted weights."; refresh(); });
   }
 
   // ---------- start ----------
 
   buildWeightRows();
+  $("f-version").innerHTML = `<option value="${esc(D.version)}">This bank only (${esc(D.version)})</option>`;
   if (window.renderMathInElement) {
     window.renderMathInElement(document.body, {
       delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }],
@@ -516,5 +583,6 @@
   refresh();
 
   // For testing from an automated browser.
-  window.__analysis = { fit, score, leaveOnePairOut, parseCsv, loadText, get fitted() { return fitted; }, get hidden() { return hidden; }, observations };
+  window.__analysis = { fit, score, leaveOnePairOut, parseCsv, loadText, observations, rank, weightLimit,
+    get fitted() { return fitted; }, get hidden() { return hidden; }, get current() { return current; }, get raw() { return raw; } };
 })();
